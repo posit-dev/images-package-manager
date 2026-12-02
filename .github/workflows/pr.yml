@@ -54,7 +54,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: posit-dev/images-shared/.github/workflows/bakery-build-pr.yml@v0
+    uses: posit-dev/images-shared/.github/workflows/bakery-build-pr.yml@c73c3fe45ed52563b3017198d4c8e824476055ef  # fix/pr-cache-read-only
     with:
       dev-versions: "exclude"
       trivy-scan: true
@@ -65,7 +65,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: posit-dev/images-shared/.github/workflows/bakery-build-pr.yml@v0
+    uses: posit-dev/images-shared/.github/workflows/bakery-build-pr.yml@c73c3fe45ed52563b3017198d4c8e824476055ef  # fix/pr-cache-read-only
     with:
       dev-versions: "only"
       trivy-scan: true
