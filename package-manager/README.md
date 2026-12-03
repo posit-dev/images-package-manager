@@ -101,8 +101,8 @@ Two variants are available:
 
 | Variant          | Description                                                                                                                                                                  |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Standard (`std`) | Opinionated image, runs out of the box. Bundles one R version and one Python version alongside Package Manager.                                                              |
-| Minimal (`min`)  | Small image you can extend with desired dependencies. Does not include R or Python — Package Manager requires both for full functionality with features such as Git sources. |
+| Standard (`std`) | Opinionated image, runs by default. Bundles one R version and one Python version alongside Package Manager.                                                              |
+| Minimal (`min`)  | Small image you can extend with desired dependencies. Does not include R or Python — Package Manager requires both for all features, such as Git sources. |
 
 Each tagged image bundles a fixed set of dependencies. Both variants ship the `YYYY.MM` release of Package Manager at the latest patch release available when the image was built. The `std` variant additionally ships one R version and one Python version, locked to the latest available at build time. The Containerfiles in this repository under `package-manager/<version>/` document the exact versions in any tag. No arguments are overridden at build time.
 
@@ -164,7 +164,7 @@ The data path is set by the `Server.DataDir` option in `rstudio-pm.gcfg` (defaul
 
 ### License activation
 
-Package Manager requires a [product license](https://docs.posit.co/licensing/licensing-faq.html). If you don't have a license yet, request a free 30-day trial at [posit.co/trial-license](https://posit.co/trial-license/).
+Package Manager requires a [product license](https://docs.posit.co/licensing/licensing-faq.html). If you do not have a license yet, request a free 30-day trial at [posit.co/trial-license](https://posit.co/trial-license/).
 
 Posit recommends activating with a license file. Choose one method:
 
@@ -182,7 +182,7 @@ or mount to a path Package Manager will natively search for license files in, ei
 docker run -v /path/to/license.lic:/home/rstudio-pm/.rstudio-pm/license.lic ...
 ```
 
-If the container is unable to activate the license, ensure the file has correct permissions (`0600`) and is owned by the `rstudio-pm` user (UID 999).
+If the container cannot activate the license, ensure the file has correct permissions (`0600`) and is owned by the `rstudio-pm` user (UID 999).
 
 #### Option 2: License key
 
@@ -293,7 +293,7 @@ The legacy image was published as `rstudio/rstudio-package-manager` on Docker Hu
 
 ### Variants
 
-The legacy image shipped a single variant containing two versions of R and Python and many extraneous system packages not explicitly required for Package Manager's functionality. The Standard (`std`) variant is closest to the legacy image, containing one version of R and Python and a reduced set of system packages required for Package Manager to run. The new Minimal (`min`) variant image has no equivalent. See [Image variants](#image-variants).
+The legacy image shipped one variant. It contained two versions of R and Python and many system packages that Package Manager does not explicitly require. The Standard (`std`) variant is closest to the legacy image. It contains one version of R and Python and only the system packages that Package Manager needs to run. The new Minimal (`min`) variant has no equivalent. See [Image variants](#image-variants).
 
 ### Environment variables
 
@@ -327,7 +327,7 @@ The `std` variant now sets `AllowUnsandboxedGitBuilds = true` so Git package bui
 
 ### Security
 
-Review these images before using them in production. Organizations with specific Common Vulnerabilities and Exposures (CVE) or vulnerability requirements should rebuild these images to meet their security standards.
+Review these images before using them in production. Organizations with specific Common Vulnerabilities and Exposures (CVE) or vulnerability requirements must rebuild these images to meet their security standards.
 
 Posit rebuilds published images weekly for Posit Product editions under active support to pull in operating system patches.
 
@@ -350,6 +350,6 @@ Hardware locks license state files to a specific machine. Changes to MAC address
 
 ### Git package builds
 
-Package Manager refuses Git package builds when its [process sandbox](https://docs.posit.co/rspm/admin/process-management/) is unavailable. Containers cannot use the sandbox, so the `std` variant enables `AllowUnsandboxedGitBuilds = true` in the `[Git]` configuration section to support Git builds out of the box.
+Package Manager refuses Git package builds when its [process sandbox](https://docs.posit.co/rspm/admin/process-management/) is unavailable. Containers cannot use the sandbox, so the `std` variant enables `AllowUnsandboxedGitBuilds = true` in the `[Git]` configuration section to support Git builds by default.
 
-The `min` variant does not enable this option. Git builds require R or Python, which `min` does not ship, and customers extending the image may not want unsandboxed builds. To enable Git builds in an extension, install R or Python and add `AllowUnsandboxedGitBuilds = true` to the `[Git]` section of `rstudio-pm.gcfg`. Customers who require sandboxed Git builds should run Package Manager outside a container or in an environment that supports sandboxing.
+The `min` variant does not enable this option. Git builds require R or Python, which `min` does not ship. Customers that extend the image can decide that they do not want unsandboxed builds. To enable Git builds in an extension, install R or Python and add `AllowUnsandboxedGitBuilds = true` to the `[Git]` section of `rstudio-pm.gcfg`. If customers require sandboxed Git builds, run Package Manager outside a container or in an environment that supports sandboxing.
