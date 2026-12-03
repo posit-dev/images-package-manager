@@ -52,7 +52,7 @@ After changing templates, re-render: `bakery update files`
 ```
 package-manager/
 ├── template/                          # EDIT THESE
-│   ├── Containerfile.ubuntu2204.jinja2  # Dev builds only; removal planned Jan 2027
+│   ├── Containerfile.ubuntu2204.jinja2  # Removal planned Jan 2027
 │   ├── Containerfile.ubuntu2404.jinja2
 │   ├── Containerfile.ubuntu2604.jinja2
 │   ├── deps/
@@ -68,6 +68,8 @@ package-manager/
 ├── 2025.09/
 └── ...
 ```
+
+New releases inherit Ubuntu 22.04 from the latest release's OS list. Drop it from `bakery.yaml` and remove the 22.04 templates during the January 2027 phase-out.
 
 Rendered version directories contain `.min` and `.std` variants of each Containerfile
 (e.g., `Containerfile.ubuntu2404.min`, `Containerfile.ubuntu2404.std`).
