@@ -52,10 +52,12 @@ After changing templates, re-render: `bakery update files`
 ```
 package-manager/
 ├── template/                          # EDIT THESE
+│   ├── Containerfile.ubuntu2204.jinja2
 │   ├── Containerfile.ubuntu2404.jinja2
 │   ├── Containerfile.ubuntu2604.jinja2
 │   ├── deps/
 │   │   ├── python_requirements.txt.jinja2
+│   │   ├── ubuntu-22.04_packages.txt.jinja2
 │   │   ├── ubuntu-24.04_packages.txt.jinja2
 │   │   └── ubuntu-26.04_packages.txt.jinja2
 │   ├── scripts/
