@@ -22,6 +22,11 @@ This container image provides [Package Manager](https://docs.posit.co/rspm/), a 
 > [!TIP]
 > Customizing this image? See the [extending examples](https://github.com/posit-dev/images-examples/tree/main/extending).
 
+<!-- BEGIN image-lifecycle: generated from posit-dev/images-shared, do not edit -->
+> [!IMPORTANT]
+> Posit rebuilds the three most recent releases of this image every week with current OS security updates. Older releases get rebuilds only for critical vulnerabilities. Posit stops building a release 18 months after its release month, the same period that Posit supports each product release. To upgrade, change the version in your image tag or `FROM` line. See [Rebuild and OS policy](https://github.com/posit-dev/images#rebuild-and-os-policy).
+<!-- END image-lifecycle -->
+
 ## Quick reference
 
 | |                                                                                                                                                                                                                                                                                                |
@@ -293,7 +298,7 @@ The legacy image was published as `rstudio/rstudio-package-manager` on Docker Hu
 
 ### Variants
 
-The legacy image shipped one variant. It contained two versions of R and Python and many system packages that Package Manager does not explicitly require. The Standard (`std`) variant is closest to the legacy image. It contains one version of R and Python and only the system packages that Package Manager needs to run. The new Minimal (`min`) variant has no equivalent. See [Image variants](#image-variants).
+The legacy image shipped one variant. It contained two versions of R and Python and many system packages that Package Manager does not explicitly require. The Standard (`std`) variant is closest to the legacy image. It contains one version of R and Python and only the system packages that Package Manager needs to run. The Minimal (`min`) variant has no equivalent. See [Image variants](#image-variants).
 
 ### Environment variables
 
