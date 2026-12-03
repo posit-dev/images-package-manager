@@ -6,12 +6,6 @@ Bakery handles bootstrapping the files into template rendering.
 {%- import "python.j2" as python -%}
 {%- import "r.j2" as r -%}
 
-{%- if Image.Variant != "Minimal" -%}
-# Build Python using uv in a separate stage
-{{ python.build_stage(Dependencies.python) }}
-
-{% endif -%}
-
 FROM docker.io/library/ubuntu:26.04
 LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:26.04"
 
@@ -44,32 +38,30 @@ COPY {{ Path.Version }}/deps/ubuntu-26.04_packages.txt /tmp/packages.txt
 {{ apt.run_install(files = '/tmp/packages.txt') }}
 
 {% if not Image.Variant == "Minimal" -%}
-### Install Python from previous stage ###
-{{ python.copy_from_build_stage() }}
+### Install uv ###
+# Installs uv and uvx into /usr/local/bin. The Python installs below use it,
+# and package request dependency solving shells out to it. PPM searches PATH
+# when Server.PackageRequestUvPath is empty (the default), so installing into
+# /usr/local/bin needs no matching PPM configuration. Package requests stay
+# behind the `package_requests` feature flag.
+#
+# Unpinned on purpose: tracking the latest uv keeps vulnerability scans clean
+# without a version bump PR. A new uv release changes the installer that ADD
+# fetches, which busts the cache for this layer and everything after it.
+{{ python.run_install_uv() }}
+
+### Install Python ###
+{{ python.run_install_python(Dependencies.python) }}
 
 ### Install Python packages ###
 COPY {{ Path.Version }}/deps/python_requirements.txt /tmp/requirements.txt
-{{ python.run_install_packages(Dependencies.python, requirements_file='/tmp/requirements.txt') }}
+{{ python.run_uv_install_packages(Dependencies.python, requirements_file='/tmp/requirements.txt') }}
 
 {% if Image.IsDevelopmentVersion -%}
-### Install uv ###
-# Package request dependency solving shells out to uv. PPM searches PATH when
-# Server.PackageRequestUvPath is empty (the default), so installing into
-# /usr/local/bin needs no matching PPM configuration.
-#
-# Unpinned on purpose: these are development images only, so tracking the
-# latest uv keeps vulnerability scans clean without a version bump PR.
-#
-# Development images only, while package requests sit behind the
-# `package_requests` feature flag. Drop the IsDevelopmentVersion guard when the
-# feature reaches GA so released images carry uv too.
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
-RUN uv --version
-
 ### Put Python on PATH for uv ###
 # uv resolves a dependency closure only when it finds a Python interpreter.
 # PPM runs uv with UV_PYTHON_DOWNLOADS=never, so uv cannot download one, and
-# this image has none on PATH: the interpreter from the build stage sits under
+# this image has none on PATH: the interpreter sits under
 # /opt/python and nothing points at it. Every resolve then fails with `No
 # interpreter found`, and /__api__/package-requests/resolve-deps answers 500.
 #
@@ -85,8 +77,9 @@ RUN uv --version
 # for. `uv pip compile --python-version 3.12` needs any interpreter, and it
 # gives the same closure under 3.9, 3.12, and 3.14.
 #
-# Development images only, for the reason above. Drop the IsDevelopmentVersion
-# guard with the uv guard at GA.
+# Development images only, while package requests sit behind the
+# `package_requests` feature flag. Drop the IsDevelopmentVersion guard when the
+# feature reaches GA.
 ENV PATH={{ python.get_version_directory(Dependencies.python.0) }}/bin:$PATH
 
 {% endif -%}
