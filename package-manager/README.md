@@ -19,6 +19,9 @@ This container image provides [Package Manager](https://docs.posit.co/rspm/), a 
 > [!TIP]
 > Deploying on Kubernetes? Try the <a href="https://docs.posit.co/helm/charts/rstudio-pm/README.html">Posit Package Manager Helm chart</a>!
 
+> [!TIP]
+> Customizing this image? See the [extending examples](https://github.com/posit-dev/images-examples/tree/main/extending).
+
 ## Quick reference
 
 | |                                                                                                                                                                                                                                                                                                |
@@ -104,8 +107,6 @@ Two variants are available:
 Each tagged image bundles a fixed set of dependencies. Both variants ship the `YYYY.MM` release of Package Manager at the latest patch release available when the image was built. The `std` variant additionally ships one R version and one Python version, locked to the latest available at build time. The Containerfiles in this repository under `package-manager/<version>/` document the exact versions in any tag. No arguments are overridden at build time.
 
 Package Manager is not particular about which R or Python version is installed. See [R and Python installation requirements](https://docs.posit.co/rspm/admin/getting-started/requirements.html#r-and-python-installation-requirements) in the Package Manager admin guide for details.
-
-See [extending examples](https://github.com/posit-dev/images-examples/tree/main/extending) for how to build on the Minimal image.
 
 ## Image tags
 
