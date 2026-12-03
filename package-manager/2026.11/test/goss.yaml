@@ -68,6 +68,10 @@ file:
   # Check for Python installation
   /opt/python/3.15.2/bin/python:
     exists: {{ if eq .Env.IMAGE_VARIANT "Standard" }}true{{ else }}false{{ end }}
+  # Check for uv, used by package request dependency solving. Ubuntu 22.04
+  # files are no longer rendered, so they predate uv in released images.
+  /usr/local/bin/uv:
+    exists: {{ if and (eq .Env.IMAGE_VARIANT "Standard") (ne .Env.IMAGE_OS_VERSION "22.04") }}true{{ else }}false{{ end }}
   /etc/rstudio-pm/rstudio-pm.gcfg:
     exists: true
     filetype: file
@@ -96,3 +100,7 @@ command:
     stdout:
       - "3.15.2"
     skip: {{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}
+  "Ensure uv is on PATH":
+    exec: uv --version
+    exit-status: 0
+    skip: {{ if or (eq .Env.IMAGE_VARIANT "Minimal") (eq .Env.IMAGE_OS_VERSION "22.04") }}true{{ else }}false{{ end }}
