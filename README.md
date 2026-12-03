@@ -42,6 +42,10 @@ The fastest way to get started is to pull and run a pre-built image.
 
 See the [Package Manager installation guide](https://docs.posit.co/rspm/admin/getting-started/installation/) for full setup instructions.
 
+## Customizing images
+
+All extending examples live in [images-examples](https://github.com/posit-dev/images-examples/tree/main/extending). For a CA certificate in the system trust store, see [common/ca-certificates](https://github.com/posit-dev/images-examples/tree/main/extending/common/ca-certificates). For a managed, versioned Package Manager example, see [posit-team](https://github.com/posit-dev/images-examples/tree/main/extending/posit-team).
+
 ## Deploying on Kubernetes
 
 Use the [Posit Package Manager Helm chart](https://docs.posit.co/helm/charts/rstudio-pm/README.html) to deploy on Kubernetes. These images are the default in chart versions `>= 0.20.0`; see the [image migration guide](https://docs.posit.co/helm/docs/migrating-to-posit-images.html) if you are upgrading from an earlier chart version. The chart supports both ARM and x86_64 (AMD64) Kubernetes nodes.
