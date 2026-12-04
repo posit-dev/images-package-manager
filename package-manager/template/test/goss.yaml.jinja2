@@ -89,11 +89,9 @@ file:
   {{ python.get_version_directory(python_version) }}/bin/python:
     exists: {% raw %}{{ if eq .Env.IMAGE_VARIANT "Standard" }}true{{ else }}false{{ end }}{% endraw %}
   {%- endfor %}
-  {%- if Image.IsDevelopmentVersion %}
   # Check for uv, used by package request dependency solving
   /usr/local/bin/uv:
     exists: {% raw %}{{ if eq .Env.IMAGE_VARIANT "Standard" }}true{{ else }}false{{ end }}{% endraw %}
-  {%- endif %}
   /etc/rstudio-pm/rstudio-pm.gcfg:
     exists: true
     filetype: file
@@ -126,11 +124,11 @@ command:
       - "{{ python_version }}"
     skip: {% raw %}{{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}{% endraw %}
   {%- endfor %}
-  {%- if Image.IsDevelopmentVersion %}
   "Ensure uv is on PATH":
     exec: uv --version
     exit-status: 0
     skip: {% raw %}{{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}{% endraw %}
+  {%- if Image.IsDevelopmentVersion %}
   "Ensure Python is on PATH":
     exec: python3 --version
     exit-status: 0
