@@ -91,10 +91,9 @@ file:
   {{ python.get_version_directory(python_version) }}/bin/python:
     exists: {% raw %}{{ if eq .Env.IMAGE_VARIANT "Standard" }}true{{ else }}false{{ end }}{% endraw %}
   {%- endfor %}
-  # Check for uv, used by package request dependency solving. Ubuntu 22.04
-  # files are no longer rendered, so they predate uv in released images.
+  # Check for uv, used by package request dependency solving
   /usr/local/bin/uv:
-    exists: {% raw %}{{ if and (eq .Env.IMAGE_VARIANT "Standard") (ne .Env.IMAGE_OS_VERSION "22.04") }}true{{ else }}false{{ end }}{% endraw %}
+    exists: {% raw %}{{ if eq .Env.IMAGE_VARIANT "Standard" }}true{{ else }}false{{ end }}{% endraw %}
   /etc/rstudio-pm/rstudio-pm.gcfg:
     exists: true
     filetype: file
@@ -134,7 +133,7 @@ command:
   "Ensure uv is on PATH":
     exec: uv --version
     exit-status: 0
-    skip: {% raw %}{{ if or (eq .Env.IMAGE_VARIANT "Minimal") (eq .Env.IMAGE_OS_VERSION "22.04") }}true{{ else }}false{{ end }}{% endraw %}
+    skip: {% raw %}{{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}{% endraw %}
   {%- if Image.IsDevelopmentVersion %}
   "Ensure Python is on PATH":
     exec: python3 --version
