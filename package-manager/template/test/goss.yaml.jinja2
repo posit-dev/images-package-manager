@@ -69,7 +69,7 @@ file:
     exists: true
     filetype: file
     contents:
-      - "/usr/local/bin/startup.sh"
+      - "/bin/sh -c 'exec /usr/local/bin/startup.sh'"
   {% if major_version > 2024 or (major_version == 2024 and minor_version >= 8) -%}
   {% raw %}{{ if eq .Env.IMAGE_VARIANT "Standard" }}
   /var/log/rstudio/rstudio-pm/rstudio-pm.log:
@@ -106,6 +106,15 @@ file:
     {% raw %}{{ end }}{% endraw %}
 
 command:
+  # A separate Pebble in a temp dir, so PID 1's Pebble is untouched. 124 means timeout, i.e. no shutdown.
+  "Ensure Pebble shuts down when the service command cannot be executed":
+    exec: |
+      d=$(mktemp -d) && mkdir "$d/layers" &&
+      printf "services:\n  s:\n    override: replace\n    command: /bin/sh -c 'exec /nonexistent/startup.sh'\n    startup: enabled\n    on-failure: shutdown\n" > "$d/layers/001-s.yaml"
+      PEBBLE="$d" timeout 30 pebble run >/dev/null 2>&1; rc=$?
+      rm -rf "$d"
+      [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]
+    exit-status: 0
   "Ensure Package Manager version is correct":
     exec: /opt/rstudio-pm/bin/rstudio-pm --version
     exit-status: 0
