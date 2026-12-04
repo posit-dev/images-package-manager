@@ -355,6 +355,8 @@ docker run --rm -it --entrypoint /bin/bash ghcr.io/posit-dev/package-manager -c 
 
 In Kubernetes, set `command` (not only `args`) to replace the entrypoint.
 
+Releases up to and including 2026.11.x run [`tini`](https://github.com/krallin/tini) as PID 1 (`ENTRYPOINT ["tini", "--"]`) instead of Pebble. Arguments passed after the image name are passed to `tini` and replace the default command, as before. In Kubernetes, a `command` override replaces the entrypoint and skips `tini`.
+
 ### Hardware locking
 
 Hardware locks license state files to a specific machine. Changes to MAC addresses, hostnames, or container orchestration platforms, such as Kubernetes, can invalidate the license state, requiring reactivation.
