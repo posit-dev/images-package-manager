@@ -106,14 +106,15 @@ file:
     {% raw %}{{ end }}{% endraw %}
 
 command:
-  # A separate Pebble in a temp dir, so PID 1's Pebble is untouched. 124 means timeout, i.e. no shutdown.
+  # A separate Pebble in a temp dir, so PID 1's Pebble is untouched. Match the log line, not
+  # just a nonzero exit, so a rejected layer or a timeout cannot pass.
   "Ensure Pebble shuts down when the service command cannot be executed":
     exec: |
       d=$(mktemp -d) && mkdir "$d/layers" &&
-      printf "services:\n  s:\n    override: replace\n    command: /bin/sh -c 'exec /nonexistent/startup.sh'\n    startup: enabled\n    on-failure: shutdown\n" > "$d/layers/001-s.yaml"
-      PEBBLE="$d" timeout 30 pebble run >/dev/null 2>&1; rc=$?
+      printf "services:\n  s:\n    override: replace\n    command: /bin/sh -c 'exec /nonexistent/startup.sh'\n    startup: enabled\n    on-failure: shutdown\n" > "$d/layers/001-test.yaml"
+      PEBBLE="$d" timeout 30 pebble run 2>&1 | grep -q "triggering failure shutdown"; rc=$?
       rm -rf "$d"
-      [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]
+      exit "$rc"
     exit-status: 0
   "Ensure Package Manager version is correct":
     exec: /opt/rstudio-pm/bin/rstudio-pm --version
