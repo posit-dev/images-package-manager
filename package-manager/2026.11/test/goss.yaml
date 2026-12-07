@@ -68,9 +68,6 @@ file:
   # Check for Python installation
   /opt/python/3.15.2/bin/python:
     exists: {{ if eq .Env.IMAGE_VARIANT "Standard" }}true{{ else }}false{{ end }}
-  # Check for uv, used by package request dependency solving
-  /usr/local/bin/uv:
-    exists: {{ if eq .Env.IMAGE_VARIANT "Standard" }}true{{ else }}false{{ end }}
   /etc/rstudio-pm/rstudio-pm.gcfg:
     exists: true
     filetype: file
@@ -112,8 +109,4 @@ command:
     exit-status: 0
     stdout:
       - "3.15.2"
-    skip: {{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}
-  "Ensure uv is on PATH":
-    exec: uv --version
-    exit-status: 0
     skip: {{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}

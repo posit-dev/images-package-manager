@@ -1,3 +1,13 @@
+# Build Python using uv in a separate stage
+FROM ghcr.io/astral-sh/uv:debian-slim AS python-builder
+
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_PYTHON_INSTALL_DIR=/opt/python
+ENV UV_PYTHON_PREFERENCE=only-managed
+RUN uv python install 3.15.2
+RUN mv /opt/python/cpython-3.15.2-linux-*/ /opt/python/3.15.2
+
+
 FROM docker.io/library/ubuntu:26.04
 LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:26.04"
 
@@ -50,28 +60,12 @@ RUN apt-get update -yqq && \
     apt-get clean -yqq && \
     rm -rf /var/lib/apt/lists/*
 
-### Install uv ###
-# Installs uv and uvx into /usr/local/bin. The Python installs below use it,
-# and package request dependency solving shells out to it. PPM searches PATH
-# when Server.PackageRequestUvPath is empty (the default), so installing into
-# /usr/local/bin needs no matching PPM configuration. Package requests stay
-# behind the `package_requests` feature flag.
-#
-# Unpinned on purpose: tracking the latest uv keeps vulnerability scans clean
-# without a version bump PR. A new uv release changes the installer that ADD
-# fetches, which busts the cache for this layer and everything after it.
-ADD https://astral.sh/uv/install.sh /tmp/uv-install.sh
-RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \
-    rm -f /tmp/uv-install.sh
-
-### Install Python ###
-RUN uv python install --no-bin --no-cache --install-dir /opt/python --python-downloads-json-url https://raw.githubusercontent.com/astral-sh/uv/refs/heads/main/crates/uv-python-managed/download-metadata.json 3.15.2 && \
-    mv -T /opt/python/cpython-3.15.2-linux-*/ /opt/python/3.15.2 && \
-    find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete
+### Install Python from previous stage ###
+COPY --from=python-builder /opt/python /opt/python
 
 ### Install Python packages ###
 COPY package-manager/2026.11/deps/python_requirements.txt /tmp/requirements.txt
-RUN uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.15.2/bin/python --break-system-packages \
+RUN /opt/python/3.15.2/bin/pip install --no-cache-dir --upgrade --break-system-packages \
         -r /tmp/requirements.txt && \
     rm -f /tmp/requirements.txt
 
