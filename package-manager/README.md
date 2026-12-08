@@ -345,7 +345,7 @@ For production deployments, use license files rather than license keys.
 
 ### Entrypoint and command overrides
 
-Starting with the first Package Manager release after 2026.11.0, the image runs [Pebble](https://github.com/canonical/pebble) as PID 1 (`ENTRYPOINT ["pebble", "run", "--verbose"]`). Pebble starts Package Manager, forwards `SIGTERM`, and reaps orphaned processes, so `docker run --init` is not needed. Pebble waits up to 110 seconds for Package Manager to stop and deactivate its license; the container runtime's stop timeout (Docker `--stop-timeout`, Kubernetes `terminationGracePeriodSeconds`) still applies on top of that.
+Images rendered from the Pebble templates (releases added after the 2026.11 directory) run [Pebble](https://github.com/canonical/pebble) as PID 1 (`ENTRYPOINT ["pebble", "run", "--verbose"]`). Pebble starts Package Manager, forwards `SIGTERM`, and reaps orphaned processes, so `docker run --init` is not needed. Pebble waits up to 110 seconds for Package Manager to stop and deactivate its license; the container runtime's stop timeout (Docker `--stop-timeout`, Kubernetes `terminationGracePeriodSeconds`) still applies on top of that.
 
 Arguments passed after the image name are now arguments to `pebble run`, not a replacement command. To run a different command, override the entrypoint:
 
@@ -354,6 +354,8 @@ docker run --rm -it --entrypoint /bin/bash ghcr.io/posit-dev/package-manager -c 
 ```
 
 In Kubernetes, set `command` (not only `args`) to replace the entrypoint.
+
+Images built from the existing release directories (2025.09 through 2026.11) run [`tini`](https://github.com/krallin/tini) as PID 1 (`ENTRYPOINT ["tini", "-g", "--"]`) instead of Pebble. Arguments passed after the image name are passed to `tini` and replace the default command, as before. In Kubernetes, a `command` override replaces the entrypoint and skips `tini`.
 
 ### Hardware locking
 

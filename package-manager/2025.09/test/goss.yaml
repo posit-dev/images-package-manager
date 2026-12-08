@@ -20,6 +20,9 @@ package:
   {{ end }}
 
 process:
+  tini:
+    running: true
+    skip: {{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}
   rstudio-pm:
     running: true
     skip: {{ if eq .Env.IMAGE_VARIANT "Minimal" }}true{{ else }}false{{ end }}
