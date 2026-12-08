@@ -56,7 +56,7 @@ file:
     exists: true
     filetype: file
     contents:
-      - "/usr/local/bin/startup.sh"
+      - "/bin/sh -c 'exec /usr/local/bin/startup.sh'"
   {{ if eq .Env.IMAGE_VARIANT "Standard" }}
   /var/log/rstudio/rstudio-pm/rstudio-pm.log:
     exists: true
@@ -82,6 +82,16 @@ file:
     {{ end }}
 
 command:
+  # A separate Pebble in a temp dir, so PID 1's Pebble is untouched. Match the log line, not
+  # just a nonzero exit, so a rejected layer or a timeout cannot pass.
+  "Ensure Pebble shuts down when the service command cannot be executed":
+    exec: |
+      d=$(mktemp -d) && mkdir "$d/layers" &&
+      printf "services:\n  s:\n    override: replace\n    command: /bin/sh -c 'exec /nonexistent/startup.sh'\n    startup: enabled\n    on-failure: shutdown\n" > "$d/layers/001-test.yaml"
+      PEBBLE="$d" timeout 30 pebble run 2>&1 | grep -q "triggering failure shutdown"; rc=$?
+      rm -rf "$d"
+      exit "$rc"
+    exit-status: 0
   "Ensure Package Manager version is correct":
     exec: /opt/rstudio-pm/bin/rstudio-pm --version
     exit-status: 0
