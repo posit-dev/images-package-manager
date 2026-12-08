@@ -1,0 +1,13 @@
+services:
+  package-manager:
+    override: replace
+    # Wrapped in sh so an unexecutable startup.sh exits 127; Pebble alone would not exit, leaving on-failure: shutdown unfired. exec keeps the PID.
+    command: /bin/sh -c 'exec /usr/local/bin/startup.sh'
+    startup: enabled
+    # Pebble exits when the service does, so the container follows PPM's lifecycle.
+    on-success: shutdown
+    on-failure: shutdown
+    # Time for PPM to stop and deactivate its license after SIGTERM, before
+    # SIGKILL. Kept under the recommended 120s stop timeout; the outer
+    # Docker/Kubernetes timeout still wins if it is shorter.
+    kill-delay: 110s

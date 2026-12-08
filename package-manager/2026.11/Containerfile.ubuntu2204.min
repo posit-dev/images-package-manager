@@ -49,6 +49,26 @@ RUN apt-get update -yqq && \
 
 
 
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+      amd64|arm64) ;; \
+      *) echo "Unsupported Pebble architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac && \
+    tmpdir="$(mktemp -d)" && \
+    curl -fsSL https://api.github.com/repos/canonical/pebble/releases/latest -o "$tmpdir/release.json" && \
+    version="$(jq -er '.tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' "$tmpdir/release.json")" && \
+    asset="pebble_${version}_linux_${TARGETARCH}.tar.gz" && \
+    sha256="$(jq -er --arg asset "$asset" \
+      '.assets[] | select(.name == $asset) | .digest | strings | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' \
+      "$tmpdir/release.json")" && \
+    curl -fsSL "https://github.com/canonical/pebble/releases/download/${version}/${asset}" \
+      -o "$tmpdir/pebble.tar.gz" && \
+    printf '%s  %s\n' "$sha256" "$tmpdir/pebble.tar.gz" | sha256sum -c - && \
+    tar -xzf "$tmpdir/pebble.tar.gz" -C "$tmpdir" pebble COPYING && \
+    install -D -m 0755 "$tmpdir/pebble" /usr/local/bin/pebble && \
+    install -D -m 0644 "$tmpdir/COPYING" /usr/local/share/doc/pebble/COPYING && \
+    rm -rf "$tmpdir"
+
 ### Install Package Manager 2026.11.2 ###
 ARG PACKAGE_MANAGER_VERSION="2026.11.2"
 COPY --chmod=0755 package-manager/2026.11/scripts/install_package_manager.sh /tmp/install_package_manager.sh
@@ -63,6 +83,12 @@ RUN mkdir -p /var/run/rstudio-pm \
     && chown rstudio-pm:rstudio-pm /usr/local/bin/startup.sh \
     && chown -R rstudio-pm:rstudio-pm /var/run/rstudio-pm
 
+ENV PEBBLE=/var/lib/posit-pebble
+RUN command -v pebble >/dev/null || { echo "Pebble must be installed and on PATH" >&2; exit 1; }; \
+    install -d -m 0755 "$PEBBLE/layers" && chmod 0750 "$PEBBLE" && \
+    chown "rstudio-pm:rstudio-pm" "$PEBBLE"
+COPY --chmod=0644 ["package-manager/2026.11/pebble/001-package-manager.yaml", "/var/lib/posit-pebble/layers/001-product.yaml"]
+
 USER rstudio-pm
 
 # Initialize userspace licensing for runtime activation.
@@ -73,4 +99,4 @@ RUN echo "source <(rspm completion bash)" >> ~/.bashrc
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD curl -fsS http://localhost:4242/__ping__ || exit 1
 
-CMD ["/usr/local/bin/startup.sh"]
+ENTRYPOINT ["pebble", "run", "--verbose"]
