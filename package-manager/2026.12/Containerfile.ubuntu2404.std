@@ -1,0 +1,118 @@
+FROM docker.io/library/ubuntu:24.04
+LABEL org.opencontainers.image.base.name="docker.io/library/ubuntu:24.04"
+
+### ARG declarations ###
+ARG TARGETARCH
+ARG DEBIAN_FRONTEND=noninteractive
+
+ENV PPM_LICENSE=""
+ENV PPM_LICENSE_SERVER=""
+ENV PPM_LICENSE_FILE_PATH=""
+ENV PPM_STARTUP_DEBUG=0
+
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+
+### Pre-create rstudio-pm user (uid/gid 999) before any installs ###
+# Packages pulled in by apt (including the rstudio-pm deb's Recommends) can claim
+# system IDs first, so the deb's postinst would otherwise get 997 or lower.
+# The postinst skips creation when the user and group already exist.
+RUN groupadd -r -g 999 rstudio-pm \
+    && useradd -r -u 999 -g rstudio-pm -s /usr/sbin/nologin -d /home/rstudio-pm -m \
+        -c "System user for rstudio-pm daemon" rstudio-pm
+
+### Setup environment ###
+RUN echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' > /etc/apt/apt.conf.d/99-retries && \
+    apt-get update -yqq --fix-missing && \
+    apt-get upgrade -yqq && \
+    apt-get dist-upgrade -yqq && \
+    apt-get autoremove -yqq --purge && \
+    apt-get install -yqq --no-install-recommends \
+        curl \
+        ca-certificates \
+        gnupg \
+        tar && \
+    apt-get install -yqq --no-install-recommends locales && \
+    localedef -i en_US -f UTF-8 en_US.UTF-8 && \
+    sed -i '$a\' /etc/locale.gen && \
+    (grep -qxF 'en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen) && \
+    bash -c "$(curl -1fsSL 'https://dl.posit.co/public/pro/setup.deb.sh')" && \
+    bash -c "$(curl -1fsSL 'https://dl.posit.co/public/open/setup.deb.sh')" && \
+    apt-get clean -yqq && \
+    rm -rf /var/lib/apt/lists/*
+ENV LANG=en_US.UTF-8
+ENV LANGUAGE=en_US:en
+ENV LC_ALL=en_US.UTF-8
+
+### Install Apt Packages ###
+COPY package-manager/2026.12/deps/ubuntu-24.04_packages.txt /tmp/packages.txt
+RUN apt-get update -yqq && \
+    test -f /tmp/packages.txt && sed 's/#.*//' /tmp/packages.txt | xargs -r apt-get install -yqq --no-install-recommends && \
+    apt-get clean -yqq && \
+    rm -rf /var/lib/apt/lists/*
+
+### Install uv ###
+# Installs uv and uvx into /usr/local/bin. The Python installs below use it,
+# and package request dependency solving shells out to it. PPM searches PATH
+# when Server.PackageRequestUvPath is empty (the default), so installing into
+# /usr/local/bin needs no matching PPM configuration. Package requests stay
+# behind the `package_requests` feature flag.
+#
+# Unpinned on purpose: tracking the latest uv keeps vulnerability scans clean
+# without a version bump PR. A new uv release changes the installer that ADD
+# fetches, which busts the cache for this layer and everything after it.
+ADD https://astral.sh/uv/install.sh /tmp/uv-install.sh
+RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh && \
+    rm -f /tmp/uv-install.sh
+
+### Install Python ###
+RUN uv python install --no-bin --no-cache --install-dir /opt/python --python-downloads-json-url https://raw.githubusercontent.com/astral-sh/uv/refs/heads/main/crates/uv-python-managed/download-metadata.json 3.15.3 && \
+    mv -T /opt/python/cpython-3.15.3-linux-*/ /opt/python/3.15.3 && \
+    find /opt/python -maxdepth 1 -name 'cpython-*' -xtype l -delete
+
+### Install Python packages ###
+COPY package-manager/2026.12/deps/python_requirements.txt /tmp/requirements.txt
+RUN uv pip install --no-cache --compile-bytecode --upgrade --python /opt/python/3.15.3/bin/python --break-system-packages \
+        -r /tmp/requirements.txt && \
+    rm -f /tmp/requirements.txt
+
+### Install R ###
+RUN apt-get update -yqq && \
+    apt-get install -yqq --no-install-recommends \
+        r-4.6.2 && \
+    apt-get clean -yqq && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN ln -sfn /opt/R/4.6.2 /opt/R/default && \
+    for bin in R Rscript; do \
+        case "$(readlink /usr/local/bin/$bin || true)" in \
+            /opt/R/*) ;; \
+            *) if [ -e /usr/local/bin/$bin ]; then echo "Keeping existing /usr/local/bin/$bin" >&2; continue; fi ;; \
+        esac; \
+        ln -sf /opt/R/default/bin/$bin /usr/local/bin/$bin; \
+    done
+
+### Install Package Manager 2026.12.0 ###
+ARG PACKAGE_MANAGER_VERSION="2026.12.0"
+COPY --chmod=0755 package-manager/2026.12/scripts/install_package_manager.sh /tmp/install_package_manager.sh
+RUN PYTHON_VERSION=3.15.3 R_VERSION=4.6.2 \
+    /tmp/install_package_manager.sh \
+    && rm -f /tmp/install_package_manager.sh
+
+### Add startup.sh script ###
+COPY --chmod=0775 package-manager/2026.12/scripts/startup.sh /usr/local/bin/startup.sh
+RUN mkdir -p /var/run/rstudio-pm \
+    && chmod +x /usr/local/bin/startup.sh \
+    && chown rstudio-pm:rstudio-pm /usr/local/bin/startup.sh \
+    && chown -R rstudio-pm:rstudio-pm /var/run/rstudio-pm
+
+USER rstudio-pm
+
+# Initialize userspace licensing for runtime activation.
+RUN /opt/rstudio-pm/bin/license-manager initialize --userspace || true
+
+RUN echo "source <(rspm completion bash)" >> ~/.bashrc
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl -fsS http://localhost:4242/__ping__ || exit 1
+
+CMD ["/usr/local/bin/startup.sh"]
