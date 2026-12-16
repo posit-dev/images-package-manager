@@ -34,6 +34,10 @@ Container images for [Package Manager](https://docs.posit.co/rspm/).
 
 Posit publishes additional container images to [Docker Hub](https://hub.docker.com/u/posit) and [GitHub Container Registry](https://github.com/orgs/posit-dev/packages).
 
+## Rebuild and OS policy
+
+The rebuild and OS policy applies to all Posit container images. See [Rebuild and OS policy](https://github.com/posit-dev/images#rebuild-and-os-policy).
+
 ## Running the image
 
 The fastest way to get started is to pull and run a pre-built image.
@@ -41,6 +45,10 @@ The fastest way to get started is to pull and run a pre-built image.
 - [Package Manager](./package-manager/): Quick start, configuration, and environment variables
 
 See the [Package Manager installation guide](https://docs.posit.co/rspm/admin/getting-started/installation/) for full setup instructions.
+
+## Customizing images
+
+All extending examples live in [images-examples](https://github.com/posit-dev/images-examples/tree/main/extending). For a CA certificate in the system trust store, see [common/ca-certificates](https://github.com/posit-dev/images-examples/tree/main/extending/common/ca-certificates). For a managed, versioned Package Manager example, see [posit-team](https://github.com/posit-dev/images-examples/tree/main/extending/posit-team).
 
 ## Deploying on Kubernetes
 
@@ -94,7 +102,7 @@ We invite you to join us on [GitHub Discussions](https://github.com/posit-dev/im
 
 ## Issues
 
-If you encounter any issues or have any questions, [open an issue](https://github.com/posit-dev/images-package-manager/issues). We appreciate your feedback.
+To report a problem or ask a question, [open an issue](https://github.com/posit-dev/images-package-manager/issues).
 
 ## Code of Conduct
 
